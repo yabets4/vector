@@ -1,0 +1,14 @@
+# Local data: scraped filings, OCR, prices, logs, settings (regenerate with the scrapers)
+/data/
+
+# Python
+__pycache__/
+*.pyc
+.venv*/
+venv/
+
+# Tooling
+.semtree/
+.claude/settings.local.json
+.env
+*.log

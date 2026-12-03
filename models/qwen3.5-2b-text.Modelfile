@@ -1,0 +1,9 @@
+# Text-only qwen3.5:2b-q4_K_M: same weights, without the vision projector (mmproj),
+# which made Ollama reserve ~5.3 GB of RAM for images on every load.
+FROM D:\Ollama\models\blobs\sha256-20cb277f0967ace47b0b5d5658e5e494a88937f7378b74b5a266496400938f4c
+RENDERER qwen3.5
+PARSER qwen3.5
+PARAMETER presence_penalty 1.5
+PARAMETER temperature 1
+PARAMETER top_k 20
+PARAMETER top_p 0.95

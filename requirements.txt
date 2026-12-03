@@ -1,0 +1,10 @@
+# API + pipeline
+fastapi
+uvicorn
+pydantic
+requests
+beautifulsoup4
+pdfplumber
+numpy
+# Optional: Claude backend for esx_fundamentals.py (needs ANTHROPIC_API_KEY)
+anthropic

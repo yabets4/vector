@@ -1,0 +1,5 @@
+# OCR for scanned PDF pages (esx_ocr.py); kept in its own venv
+rapidocr
+onnxruntime
+pypdfium2
+numpy

@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESX Equity Screen</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f5f6f8; --panel: #ffffff; --panel-2: #f9fafb; --border: #e4e7ec; --grid: #eef0f3;
+  --ink: #0f1728; --ink-2: #475467; --ink-3: #8a94a6;
+  --accent: #1f5fd1; --accent-soft: #e8f0fd;
+  --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a;
+  --good: #0f7a4f; --good-bg: #e6f5ee; --warn: #8a5300; --warn-bg: #fff4dc;
+  --shadow: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+  --shadow-lg: 0 12px 32px rgba(16,24,40,.14);
+  --zone: rgba(27,175,122,.06);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0c0f14; --panel: #141922; --panel-2: #10141b; --border: #262d3a; --grid: #1d2330;
+  --ink: #eef1f6; --ink-2: #aab3c2; --ink-3: #6f7a8c;
+  --accent: #5b93ef; --accent-soft: #1a2740;
+  --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70;
+  --good: #4fd19a; --good-bg: #12291f; --warn: #f3c977; --warn-bg: #33270f;
+  --shadow: 0 1px 2px rgba(0,0,0,.3); --shadow-lg: 0 16px 40px rgba(0,0,0,.5);
+  --zone: rgba(25,158,112,.08);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 14px/1.5 "Inter", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased; }
+.num, td, .kpi .v { font-variant-numeric: tabular-nums; }
+button, input { font: inherit; color: inherit; }
+
+/* top bar */
+.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(10px); border-bottom: 1px solid var(--border); }
+.top .in { max-width: 1280px; margin: 0 auto; padding: 12px 28px; display: flex; align-items: center; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 650; letter-spacing: -.01em; font-size: 15px; }
+.logo { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
+.logo svg { width: 16px; height: 16px; }
+.stamp { color: var(--ink-3); font-size: 12.5px; }
+.sp { flex: 1; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--panel); color: var(--ink-2); cursor: pointer;
+  text-decoration: none; font-size: 13px; font-weight: 500; transition: background .15s, color .15s; }
+.btn:hover { background: var(--panel-2); color: var(--ink); }
+.btn svg { width: 15px; height: 15px; }
+.icon-btn { width: 32px; padding: 0; justify-content: center; }
+
+main { max-width: 1280px; margin: 0 auto; padding: 28px 28px 48px; }
+.hero h1 { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; margin: 0 0 6px; font-weight: 680; }
+.hero p { margin: 0; color: var(--ink-2); max-width: 760px; }
+
+/* KPIs */
+.kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin: 22px 0 18px; }
+.kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+.kpi .k { color: var(--ink-3); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+.kpi .v { font-size: 24px; font-weight: 650; letter-spacing: -.02em; margin-top: 4px; }
+.kpi .s { color: var(--ink-3); font-size: 12px; margin-top: 2px; }
+
+/* toolbar */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.seg { display: inline-flex; background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 3px; }
+.seg button { border: 0; background: transparent; padding: 5px 12px; border-radius: 6px; color: var(--ink-2);
+  cursor: pointer; font-size: 13px; font-weight: 500; display: inline-flex; align-items: center; gap: 7px; }
+.seg button:hover { color: var(--ink); }
+.seg button.on { background: var(--accent-soft); color: var(--accent); }
+.seg i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.field { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 9px; color: var(--ink-3); font-size: 13px; }
+.field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.field input { border: 0; outline: 0; background: transparent; color: var(--ink); width: 180px; }
+.field input[type=number] { width: 44px; text-align: right; font-weight: 600; }
+.field svg { width: 15px; height: 15px; }
+.chk { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); font-size: 13px; cursor: pointer; user-select: none; }
+.chk input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+/* panels */
+.grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+.ph { padding: 16px 18px 0; display: flex; align-items: flex-start; gap: 12px; }
+.ph h2 { margin: 0; font-size: 15px; font-weight: 620; letter-spacing: -.01em; }
+.ph p { margin: 2px 0 0; color: var(--ink-3); font-size: 12.5px; }
+.pb { padding: 12px 18px 18px; }
+.legend { display: flex; gap: 14px; color: var(--ink-2); font-size: 12.5px; flex-wrap: wrap; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 9px; height: 9px; border-radius: 50%; }
+.legend .zone { width: 14px; height: 9px; border-radius: 2px; background: var(--zone); border: 1px dashed var(--ink-3); }
+
+#chart { position: relative; }
+svg.sc { display: block; width: 100%; height: auto; overflow: visible; }
+.axis text { fill: var(--ink-3); font-size: 11px; }
+.axis line { stroke: var(--grid); }
+.axis .base { stroke: var(--border); }
+.axis-title { fill: var(--ink-2); font-size: 11.5px; font-weight: 500; }
+.dot { stroke: var(--panel); stroke-width: 2; cursor: pointer; transition: r .15s; }
+.dot.dim { opacity: .25; }
+.dot.hl { stroke: var(--ink); stroke-width: 2; }
+.dlab { fill: var(--ink); font-size: 11.5px; font-weight: 600; pointer-events: none; }
+.dlab.dim { opacity: .3; }
+.hurdle { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
+.hlab { fill: var(--ink-3); font-size: 11px; font-weight: 500; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 12px; font-size: 12.5px; box-shadow: var(--shadow-lg); display: none; min-width: 210px; z-index: 5; }
+.tip .t { font-weight: 650; margin-bottom: 1px; }
+.tip .c { color: var(--ink-3); font-size: 11.5px; margin-bottom: 8px; }
+.tip .r { display: flex; justify-content: space-between; gap: 18px; color: var(--ink-2); padding: 1px 0; }
+.tip .r b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* leaders */
+.lead { list-style: none; margin: 0; padding: 0; }
+.lead li { display: grid; grid-template-columns: 22px 64px 1fr 56px; align-items: center; gap: 8px;
+  padding: 7px 6px; border-radius: 8px; cursor: pointer; }
+.lead li:hover { background: var(--panel-2); }
+.lead .rk { color: var(--ink-3); font-size: 12px; text-align: right; }
+.lead .sy { font-weight: 620; font-size: 13px; }
+.lead .bar { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+.lead .bar span { display: block; height: 100%; border-radius: 4px; }
+.lead .vv { text-align: right; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+.lead-note { color: var(--ink-3); font-size: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--grid); }
+
+/* table */
+.tw { overflow-x: auto; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+thead th { position: sticky; top: 0; background: var(--panel-2); color: var(--ink-3); font-weight: 600; font-size: 11.5px;
+  text-transform: uppercase; letter-spacing: .04em; padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--border);
+  white-space: nowrap; cursor: pointer; user-select: none; }
+thead th:first-child { border-top-left-radius: 0; }
+thead th:hover { color: var(--ink); }
+thead th.on { color: var(--accent); }
+thead th .ar { display: inline-block; width: 10px; }
+td { padding: 11px 12px; text-align: right; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th.l, td.l { text-align: left; }
+tbody tr { cursor: pointer; transition: background .1s; }
+tbody tr:hover, tbody tr.hl { background: var(--panel-2); }
+tbody tr:last-child td { border-bottom: 0; }
+.symc { display: flex; align-items: center; gap: 10px; }
+.av { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 10.5px; font-weight: 700;
+  color: #fff; letter-spacing: .02em; flex: none; }
+.symc .s1 { font-weight: 650; }
+.symc .s2 { color: var(--ink-3); font-size: 12px; max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
+.pill { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 2px 9px; font-size: 11.5px; font-weight: 600; }
+.pill.ok { background: var(--good-bg); color: var(--good); }
+.pill.warn { background: var(--warn-bg); color: var(--warn); }
+.pill.mut { background: var(--grid); color: var(--ink-3); }
+.pill svg { width: 12px; height: 12px; }
+.tag { color: var(--ink-2); font-size: 12px; }
+.mut { color: var(--ink-3); }
+.strong { font-weight: 650; }
+.mini { display: inline-block; width: 46px; height: 5px; background: var(--grid); border-radius: 3px; vertical-align: middle; margin-left: 8px; overflow: hidden; }
+.mini span { display: block; height: 100%; background: var(--ink-3); border-radius: 3px; }
+.empty { padding: 40px; text-align: center; color: var(--ink-3); }
+
+/* pending */
+.pending { margin-top: 16px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1px dashed var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; color: var(--ink-2); background: var(--panel-2); }
+.chip b { color: var(--ink); font-weight: 620; margin-right: 6px; }
+
+/* drawer */
+.scrim { position: fixed; inset: 0; background: rgba(10,14,22,.35); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 30; }
+.scrim.open { opacity: 1; pointer-events: auto; }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); background: var(--panel); z-index: 31;
+  border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); transform: translateX(100%);
+  transition: transform .26s cubic-bezier(.2,.8,.2,1); display: flex; flex-direction: column; }
+.drawer.open { transform: none; }
+.dh { padding: 20px 22px 16px; border-bottom: 1px solid var(--border); display: flex; gap: 14px; align-items: center; }
+.dh .av { width: 42px; height: 42px; font-size: 12px; border-radius: 10px; }
+.dh h3 { margin: 0; font-size: 18px; letter-spacing: -.01em; }
+.dh .c { color: var(--ink-3); font-size: 12.5px; }
+.db { overflow-y: auto; padding: 18px 22px 28px; }
+.sec { margin-bottom: 22px; }
+.sec h4 { margin: 0 0 10px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-3); font-weight: 600; }
+.mg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mc { background: var(--panel-2); border: 1px solid var(--grid); border-radius: 10px; padding: 10px 12px; }
+.mc .k { color: var(--ink-3); font-size: 11.5px; }
+.mc .v { font-size: 17px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 7px 16px; font-size: 13px; }
+.kv span:nth-child(odd) { color: var(--ink-2); }
+.kv span:nth-child(even) { text-align: right; font-weight: 550; font-variant-numeric: tabular-nums; }
+.alert { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
+.alert ul { margin: 4px 0 0; padding-left: 18px; }
+.ev { list-style: none; margin: 0; padding: 0; }
+.ev li { border-left: 2px solid var(--border); padding: 2px 0 2px 12px; margin-bottom: 12px; }
+.ev .f { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.ev .f span { color: var(--ink-3); font-weight: 500; margin-left: 6px; }
+.ev q { display: block; font-size: 12.5px; color: var(--ink); margin-top: 2px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; quotes: none; word-break: break-word; }
+.src { font-size: 12px; color: var(--ink-3); word-break: break-all; }
+
+footer { color: var(--ink-3); font-size: 12px; margin-top: 22px; line-height: 1.6; }
+
+@media (max-width: 1000px) {
+  .grid { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 600px) {
+  main, .top .in { padding-left: 16px; padding-right: 16px; }
+  .stamp { display: none; }
+  .field input { width: 120px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12l4-4 3 2.5L14 4"/><path d="M10 4h4v4"/></svg></div>
+    ESX Equity Screen
+  </div>
+  <span class="stamp" id="stamp"></span>
+  <span class="sp"></span>
+  <a class="btn" href="screen.csv" download><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v8M4.5 6.5L8 10l3.5-3.5M3 13h10"/></svg>CSV</a>
+  <button class="btn icon-btn" id="theme" title="Toggle light / dark" aria-label="Toggle light or dark theme"></button>
+</div></header>
+
+<main>
+  <section class="hero">
+    <h1>Valuation vs profitability</h1>
+    <p>Every listed company on the Ethiopian Securities Exchange, priced against its latest audited filing.
+      ROE ÷ P/B is the return you buy at today's price: what the company earns on book value, divided by what you pay for it.</p>
+  </section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="toolbar">
+    <div class="seg" id="types"></div>
+    <label class="field"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+      <input id="q" type="search" placeholder="Search symbol or company" autocomplete="off"></label>
+    <label class="field" title="Set to the current T-bill yield">Hurdle <input id="hurdle" type="number" value="15" min="0" max="100" step="1">%</label>
+    <label class="chk"><input type="checkbox" id="flagged"> Needs review only</label>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="ph"><div style="flex:1"><h2>Price-to-book vs return on equity</h2>
+        <p>Higher and further left is more profit per Birr paid. The shaded area clears your hurdle.</p></div></div>
+      <div class="pb">
+        <div class="legend" id="legend" style="margin-bottom:8px"></div>
+        <div id="chart"><div class="tip" id="tip"></div></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="ph"><div><h2>Ranked by ROE ÷ P/B</h2><p>Implied return on today's price</p></div></div>
+      <div class="pb"><ul class="lead" id="lead"></ul><div class="lead-note" id="leadnote"></div></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <div class="ph"><div><h2>Screen</h2><p>Click a column to sort, a row for the full breakdown and source quotes.</p></div></div>
+    <div class="pb" style="padding:12px 0 4px"><div class="tw"><table id="tbl"><thead></thead><tbody></tbody></table></div></div>
+  </section>
+
+  <section class="panel pending" id="pendingWrap" hidden>
+    <div class="ph"><div><h2>Awaiting coverage</h2><p>Listed, but no audited figures extracted yet.</p></div></div>
+    <div class="pb"><div class="chips" id="pending"></div></div>
+  </section>
+
+  <footer>
+    Built by <code>esx_fundamentals.py</code> from filings published on esx.et. Prices are the latest available snapshot.
+    Figures are extracted from the filings and sanity-checked; rows marked “Review” need a manual look.
+    Ethiopian banks report EPS as % of par; fiscal years end 30 June. Not investment advice.
+  </footer>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-hidden="true"></aside>
+
+<script>
+const DATA = /*__DATA__*/null || {generated: "template preview", rows: []};
+const TYPES = ["bank", "insurance", "other"];
+const TLABEL = {bank: "Banks", insurance: "Insurance", other: "Other"};
+const col = t => `var(--series-${TYPES.indexOf(t) + 1 || 3})`;
+const isNum = v => v != null && v !== "" && isFinite(v);
+const f = (v, d = 2, s = "") => isNum(v) ? Number(v).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d}) + s : "—";
+const big = v => !isNum(v) ? "—" : v >= 1e12 ? f(v / 1e12, 2) + "T" : v >= 1e9 ? f(v / 1e9, 1) + "B" : v >= 1e6 ? f(v / 1e6, 0) + "M" : f(v, 0);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const median = a => { const s = a.filter(isNum).sort((x, y) => x - y); if (!s.length) return null; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const BASIS = {proposed_from_this_year: "Proposed", declared_in_this_year: "Paid", none_found: "None"};
+const ICON_OK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.3 2.3 4.7-5"/></svg>';
+const ICON_WARN = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 1.8l4.6 8.2H1.4z" stroke-linejoin="round"/><path d="M6 5v2.2M6 8.6v.1"/></svg>';
+
+const covered = DATA.rows.filter(r => isNum(r.pb) && isNum(r.roe_pct));
+const pending = DATA.rows.filter(r => !covered.includes(r));
+const state = {type: "all", q: "", flagged: false, sort: "implied_return_pct", dir: -1, hover: null};
+
+/* theme */
+const themeBtn = document.getElementById("theme");
+const SUN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>';
+const MOON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M13.5 9.5A5.5 5.5 0 016.5 2.5a5.5 5.5 0 107 7z"/></svg>';
+function setTheme(t) { document.documentElement.dataset.theme = t; themeBtn.innerHTML = t === "dark" ? SUN : MOON; try { localStorage.setItem("esx-theme", t); } catch (e) {} }
+let saved = null; try { saved = localStorage.getItem("esx-theme"); } catch (e) {}
+setTheme(saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+themeBtn.onclick = () => { setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"); drawChart(); };
+
+document.getElementById("stamp").textContent = `Updated ${DATA.generated} · ETB`;
+
+function visible() {
+  const q = state.q.trim().toLowerCase();
+  return covered.filter(r => (state.type === "all" || r.type === state.type)
+    && (!q || r.symbol.toLowerCase().includes(q) || String(r.company).toLowerCase().includes(q))
+    && (!state.flagged || r.checks));
+}
+
+/* KPIs */
+function drawKpis() {
+  const v = visible(), best = [...v].sort((a, b) => (b.implied_return_pct ?? -1e9) - (a.implied_return_pct ?? -1e9))[0];
+  const h = +document.getElementById("hurdle").value || 0;
+  const clear = v.filter(r => isNum(r.implied_return_pct) && r.implied_return_pct >= h).length;
+  const k = [
+    ["Coverage", `${covered.length}<span class="mut" style="font-size:15px;font-weight:500"> / ${DATA.rows.length}</span>`, "companies with audited figures"],
+    ["Median P/B", f(median(v.map(r => r.pb)), 2, "×"), "price ÷ book value per share"],
+    ["Median ROE", f(median(v.map(r => r.roe_pct)), 1, "%"), "profit ÷ average equity"],
+    ["Median dividend yield", f(median(v.map(r => r.div_yield_pct)), 1, "%"), "on today's price"],
+    ["Clear the hurdle", `${clear}<span class="mut" style="font-size:15px;font-weight:500"> / ${v.length}</span>`,
+      best ? `top: ${esc(best.symbol)} at ${f(best.implied_return_pct, 1, "%")}` : "—"],
+  ];
+  document.getElementById("kpis").innerHTML = k.map(([a, b, c]) => `<div class="kpi"><div class="k">${a}</div><div class="v">${b}</div><div class="s">${c}</div></div>`).join("");
+}
+
+/* filters */
+function drawTypes() {
+  const present = TYPES.filter(t => covered.some(r => r.type === t));
+  const opts = [["all", `All <span class="mut">${covered.length}</span>`]].concat(present.map(t =>
+    [t, `<i style="background:${col(t)}"></i>${TLABEL[t]} <span class="mut">${covered.filter(r => r.type === t).length}</span>`]));
+  const el = document.getElementById("types");
+  el.innerHTML = opts.map(([k, l]) => `<button data-t="${k}" class="${state.type === k ? "on" : ""}">${l}</button>`).join("");
+  el.querySelectorAll("button").forEach(b => b.onclick = () => { state.type = b.dataset.t; renderAll(); });
+  document.getElementById("legend").innerHTML = present.map(t => `<span><i style="background:${col(t)}"></i>${TLABEL[t]}</span>`).join("")
+    + `<span><span class="zone"></span>Above hurdle</span>`;
+}
+
+/* scatter */
+function niceStep(raw) { const p = 10 ** Math.floor(Math.log10(raw)); const n = raw / p; return (n < 1.5 ? 1 : n < 3 ? 2 : n < 7 ? 5 : 10) * p; }
+function ticks(lo, hi, n) { const s = niceStep((hi - lo) / n), a = []; for (let v = Math.ceil(lo / s) * s; v <= hi + 1e-9; v += s) a.push(+v.toFixed(6)); return a; }
+function drawChart() {
+  const host = document.getElementById("chart"), tip = document.getElementById("tip");
+  host.querySelector("svg")?.remove();
+  const pts = visible();
+  if (!pts.length) { host.insertAdjacentHTML("beforeend", '<svg class="sc" viewBox="0 0 1000 120"><text x="500" y="64" text-anchor="middle" style="fill:var(--ink-3);font-size:13px">No companies match these filters</text></svg>'); return; }
+  const W = 1000, H = 440, m = {l: 50, r: 20, t: 16, b: 46};
+  const xr = Math.max(1, ...pts.map(p => p.pb)) * 1.18, xs = niceStep(xr / 5), xmax = Math.ceil(xr / xs) * xs;
+  const ymaxRaw = Math.max(10, ...pts.map(p => p.roe_pct)) * 1.15, ymin = Math.min(0, ...pts.map(p => p.roe_pct));
+  const ys = niceStep((ymaxRaw - ymin) / 5), ymax = Math.ceil(ymaxRaw / ys) * ys;
+  const X = v => m.l + v / xmax * (W - m.l - m.r);
+  const Y = v => H - m.b - (v - ymin) / (ymax - ymin) * (H - m.t - m.b);
+  let s = `<svg class="sc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Scatter of price-to-book against return on equity">`;
+  const h = +document.getElementById("hurdle").value || 0;
+  if (h > 0) {
+    const xEnd = Math.min(xmax, ymax / h);
+    s += `<path d="M${X(0)} ${Y(0)} L${X(xEnd)} ${Y(xEnd * h)} L${X(xEnd)} ${Y(ymax)} L${X(0)} ${Y(ymax)} Z" style="fill:var(--zone)"/>`;
+  }
+  s += `<g class="axis">`;
+  for (const v of ticks(ymin, ymax, 5)) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}"${v === 0 ? ' class="base"' : ""}/><text x="${m.l - 10}" y="${Y(v) + 4}" text-anchor="end">${v}%</text>`;
+  for (const v of ticks(0, xmax, 6)) s += `<text x="${X(v)}" y="${H - m.b + 20}" text-anchor="middle">${v}×</text>`;
+  s += `</g><text class="axis-title" x="${(W + m.l) / 2}" y="${H - 6}" text-anchor="middle">Price-to-book</text>`;
+  s += `<text class="axis-title" transform="translate(12 ${(H - m.b + m.t) / 2}) rotate(-90)" text-anchor="middle">Return on equity</text>`;
+  if (h > 0) {
+    const xEnd = Math.min(xmax, ymax / h);
+    s += `<path class="hurdle" d="M${X(0)} ${Y(0)} L${X(xEnd)} ${Y(xEnd * h)}"/>`;
+    const lx = Math.min(xEnd, xmax * .92);
+    s += `<text class="hlab" x="${X(lx) + 8}" y="${Y(lx * h) + 14}">${h}% hurdle</text>`;
+  }
+  /* label placement: try right, left, above, below; avoid overlaps */
+  const placed = [], labels = [];
+  const order = [...pts].sort((a, b) => b.roe_pct - a.roe_pct);
+  for (const p of order) {
+    const cx = X(p.pb), cy = Y(p.roe_pct), w = p.symbol.length * 7.4 + 2, hh = 13;
+    const cands = [[cx + 12, cy + 4, "start"], [cx - 12, cy + 4, "end"], [cx, cy - 13, "middle"], [cx, cy + 22, "middle"], [cx + 12, cy - 10, "start"], [cx + 12, cy + 18, "start"]];
+    let pick = cands[0];
+    for (const c of cands) {
+      const x0 = c[2] === "start" ? c[0] : c[2] === "end" ? c[0] - w : c[0] - w / 2, box = [x0, c[1] - 10, x0 + w, c[1] - 10 + hh];
+      const hit = placed.some(b => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]))
+        || pts.some(q => q !== p && Math.abs(X(q.pb) - (box[0] + box[2]) / 2) < w / 2 + 7 && Math.abs(Y(q.roe_pct) - (box[1] + box[3]) / 2) < hh / 2 + 7);
+      if (!hit && box[2] < W - 2) { pick = c; placed.push(box); break; }
+    }
+    labels.push(`<text class="dlab" data-s="${esc(p.symbol)}" x="${pick[0]}" y="${pick[1]}" text-anchor="${pick[2]}">${esc(p.symbol)}</text>`);
+  }
+  for (const p of pts) s += `<circle class="dot" data-s="${esc(p.symbol)}" cx="${X(p.pb)}" cy="${Y(p.roe_pct)}" r="7.5" fill="${col(p.type)}"/>`;
+  s += labels.join("") + `</svg>`;
+  host.insertAdjacentHTML("beforeend", s);
+  host.querySelectorAll(".dot").forEach(el => {
+    const p = pts.find(q => q.symbol === el.dataset.s);
+    el.addEventListener("mouseenter", () => { setHover(p.symbol); tip.innerHTML = tipHtml(p); tip.style.display = "block"; });
+    el.addEventListener("mousemove", e => {
+      const r = host.getBoundingClientRect();
+      let x = e.clientX - r.left + 16, y = e.clientY - r.top + 16;
+      if (x + tip.offsetWidth > r.width) x -= tip.offsetWidth + 32;
+      if (y + tip.offsetHeight > r.height) y -= tip.offsetHeight + 32;
+      tip.style.left = x + "px"; tip.style.top = y + "px";
+    });
+    el.addEventListener("mouseleave", () => { setHover(null); tip.style.display = "none"; });
+    el.addEventListener("click", () => openDrawer(p));
+  });
+  applyHover();
+}
+function tipHtml(p) {
+  return `<div class="t">${esc(p.symbol)}</div><div class="c">${esc(p.company)}</div>` +
+    [["P/B", f(p.pb, 2, "×")], ["ROE", f(p.roe_pct, 1, "%")], ["ROE ÷ P/B", f(p.implied_return_pct, 1, "%")],
+     ["P/E", f(p.pe, 1, "×")], ["Dividend yield", f(p.div_yield_pct, 1, "%")], ["NPL", isNum(p.npl_pct) ? f(p.npl_pct, 2, "%") : "n/a"],
+     ["Price", "ETB " + f(p.price, 2)]].map(([k, v]) => `<div class="r"><span>${k}</span><b>${v}</b></div>`).join("");
+}
+function setHover(sym) { state.hover = sym; applyHover(); }
+function applyHover() {
+  const s = state.hover;
+  document.querySelectorAll(".dot").forEach(d => { d.classList.toggle("dim", !!s && d.dataset.s !== s); d.classList.toggle("hl", d.dataset.s === s); d.setAttribute("r", d.dataset.s === s ? 10 : 7.5); });
+  document.querySelectorAll(".dlab").forEach(d => d.classList.toggle("dim", !!s && d.dataset.s !== s));
+  document.querySelectorAll("tbody tr[data-s]").forEach(tr => tr.classList.toggle("hl", tr.dataset.s === s));
+}
+
+/* leaders */
+function drawLead() {
+  const v = visible().filter(r => isNum(r.implied_return_pct)).sort((a, b) => b.implied_return_pct - a.implied_return_pct);
+  const mx = Math.max(1, ...v.map(r => r.implied_return_pct)), h = +document.getElementById("hurdle").value || 0;
+  const el = document.getElementById("lead");
+  el.innerHTML = v.length ? v.slice(0, 10).map((r, i) => `<li data-s="${esc(r.symbol)}"><span class="rk">${i + 1}</span><span class="sy">${esc(r.symbol)}</span>
+    <span class="bar"><span style="width:${Math.max(2, r.implied_return_pct / mx * 100)}%;background:${col(r.type)}"></span></span>
+    <span class="vv">${f(r.implied_return_pct, 1, "%")}</span></li>`).join("") : '<li class="mut" style="cursor:default">No matches</li>';
+  el.querySelectorAll("li[data-s]").forEach(li => {
+    const r = v.find(x => x.symbol === li.dataset.s);
+    li.onmouseenter = () => setHover(r.symbol); li.onmouseleave = () => setHover(null); li.onclick = () => openDrawer(r);
+  });
+  const n = v.filter(r => r.implied_return_pct >= h).length;
+  document.getElementById("leadnote").textContent = h > 0 ? `${n} of ${v.length} clear a ${h}% hurdle.` : "";
+}
+
+/* table */
+const COLS = [
+  ["symbol", "Company", r => `<div class="symc"><div class="av" style="background:${col(r.type)}">${esc(r.symbol.slice(0, 4))}</div><div><div class="s1">${esc(r.symbol)}</div><div class="s2" title="${esc(r.company)}">${esc(r.company)}</div></div></div>`, "l"],
+  ["price", "Price", r => f(r.price, 2)],
+  ["pb", "P/B", r => f(r.pb, 2, "×")],
+  ["roe_pct", "ROE", r => f(r.roe_pct, 1, "%")],
+  ["implied_return_pct", "ROE ÷ P/B", r => `<span class="strong">${f(r.implied_return_pct, 1, "%")}</span>`],
+  ["pe", "P/E", r => f(r.pe, 1, "×")],
+  ["div_yield_pct", "Div yield", r => f(r.div_yield_pct, 1, "%")],
+  ["payout_pct", "Payout", r => f(r.payout_pct, 0, "%")],
+  ["npl_pct", "NPL", r => isNum(r.npl_pct) ? f(r.npl_pct, 2, "%") : '<span class="mut">n/a</span>'],
+  ["mcap", "Mkt cap", r => big(r.mcap)],
+  ["fiscal_year_end", "FY end", r => `<span class="tag">${esc(r.fiscal_year_end || "—")}</span>`, "l"],
+  ["checks", "Status", r => r.checks ? `<span class="pill warn" title="${esc(r.checks)}">${ICON_WARN}Review</span>` : `<span class="pill ok">${ICON_OK}Verified</span>`, "l"],
+];
+function drawTable() {
+  const t = document.getElementById("tbl");
+  t.tHead.innerHTML = "<tr>" + COLS.map(([k, l, , c]) => `<th class="${c || ""} ${k === state.sort ? "on" : ""}" data-k="${k}">${l}<span class="ar">${k === state.sort ? (state.dir < 0 ? "↓" : "↑") : ""}</span></th>`).join("") + "</tr>";
+  const rows = visible().sort((a, b) => {
+    const x = a[state.sort], y = b[state.sort];
+    const ex = x == null || x === "", ey = y == null || y === "";
+    if (ex || ey) return ex - ey;
+    return (typeof x === "number" ? x - y : String(x).localeCompare(String(y))) * state.dir;
+  });
+  t.tBodies[0].innerHTML = rows.length ? rows.map(r => `<tr data-s="${esc(r.symbol)}">` + COLS.map(([k, , fn, c]) => `<td class="${c || ""}">${fn(r)}</td>`).join("") + "</tr>").join("")
+    : `<tr><td colspan="${COLS.length}" class="empty">No companies match these filters</td></tr>`;
+  t.tHead.querySelectorAll("th").forEach(th => th.onclick = () => {
+    state.dir = th.dataset.k === state.sort ? -state.dir : (["symbol", "fiscal_year_end", "checks"].includes(th.dataset.k) ? 1 : -1);
+    state.sort = th.dataset.k; drawTable();
+  });
+  t.tBodies[0].querySelectorAll("tr[data-s]").forEach(tr => {
+    const r = rows.find(x => x.symbol === tr.dataset.s);
+    tr.onmouseenter = () => setHover(r.symbol); tr.onmouseleave = () => setHover(null); tr.onclick = () => openDrawer(r);
+  });
+  applyHover();
+}
+
+/* pending */
+function drawPending() {
+  if (!pending.length) return;
+  document.getElementById("pendingWrap").hidden = false;
+  document.getElementById("pending").innerHTML = pending.map(r => `<span class="chip" title="${esc(r.status || "")}"><b>${esc(r.symbol)}</b>${esc(r.company)}</span>`).join("");
+}
+
+/* drawer */
+const drawer = document.getElementById("drawer"), scrim = document.getElementById("scrim");
+function openDrawer(r) {
+  const metrics = [["P/B", f(r.pb, 2, "×")], ["ROE", f(r.roe_pct, 1, "%")], ["ROE ÷ P/B", f(r.implied_return_pct, 1, "%")],
+    ["P/E", f(r.pe, 1, "×")], ["Dividend yield", f(r.div_yield_pct, 1, "%")], ["NPL", isNum(r.npl_pct) ? f(r.npl_pct, 2, "%") : "n/a"]];
+  const kv = [["Price", "ETB " + f(r.price, 2)], ["Price as of", esc((r.price_date || "—").replace("T", " "))], ["Price source", esc(r.price_source || "—")],
+    ["Book value / share", f(r.bvps, 2)], ["EPS", f(r.eps, 2)], ["DPS", f(r.dps, 2)],
+    ["Dividend basis", esc(BASIS[r.dividend_basis] || "—")], ["Payout ratio", f(r.payout_pct, 0, "%")],
+    ["Shares outstanding", f(r.shares, 0)], ["Market cap", "ETB " + big(r.mcap)],
+    ["Net profit", "ETB " + big(+r.net_profit)], ["Total equity", "ETB " + big(+r.total_equity)],
+    ["Fiscal year end", esc(r.fiscal_year_end || "—")], ["NPL source", esc(r.npl_source || "—")]];
+  const checks = r.checks ? r.checks.split(";").map(s => s.trim()).filter(Boolean) : [];
+  const ev = (r.evidence || []).map(e => `<li><div class="f">${esc(e.field)}<span>page ${esc(e.page ?? "?")}</span></div><q>${esc(e.quote)}</q></li>`).join("");
+  drawer.innerHTML = `<div class="dh"><div class="av" style="background:${col(r.type)}">${esc(r.symbol.slice(0, 4))}</div>
+      <div style="flex:1;min-width:0"><h3>${esc(r.symbol)}</h3><div class="c">${esc(r.company)} · ${esc(TLABEL[r.type] || "Other")}</div></div>
+      <button class="btn icon-btn" id="close" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+    <div class="db">
+      ${checks.length ? `<div class="sec"><div class="alert"><b>Needs review</b><ul>${checks.map(c => `<li>${esc(c)}</li>`).join("")}</ul></div></div>` : ""}
+      <div class="sec"><h4>Key metrics</h4><div class="mg">${metrics.map(([k, v]) => `<div class="mc"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("")}</div></div>
+      <div class="sec"><h4>Fundamentals</h4><div class="kv">${kv.map(([k, v]) => `<span>${k}</span><span>${v}</span>`).join("")}</div></div>
+      <div class="sec"><h4>Source quotes</h4>${ev ? `<ul class="ev">${ev}</ul>` : '<div class="mut">No quotes recorded.</div>'}</div>
+      <div class="sec"><h4>Filing</h4><div class="src">${esc(r.document || "—")}</div>
+        <div class="src" style="margin-top:4px">Extracted by ${esc(r.extracted_by || "—")}${r.overrides ? " · overrides: " + esc(r.overrides) : ""}</div></div>
+    </div>`;
+  drawer.classList.add("open"); scrim.classList.add("open"); drawer.setAttribute("aria-hidden", "false");
+  document.getElementById("close").onclick = closeDrawer; document.getElementById("close").focus();
+}
+function closeDrawer() { drawer.classList.remove("open"); scrim.classList.remove("open"); drawer.setAttribute("aria-hidden", "true"); }
+scrim.onclick = closeDrawer;
+addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+
+function renderAll() { drawTypes(); drawKpis(); drawChart(); drawLead(); drawTable(); }
+document.getElementById("q").addEventListener("input", e => { state.q = e.target.value; drawKpis(); drawChart(); drawLead(); drawTable(); });
+document.getElementById("hurdle").addEventListener("input", () => { drawKpis(); drawChart(); drawLead(); });
+document.getElementById("flagged").addEventListener("change", e => { state.flagged = e.target.checked; renderAll(); });
+renderAll(); drawPending();
+</script>
+</body>
+</html>
